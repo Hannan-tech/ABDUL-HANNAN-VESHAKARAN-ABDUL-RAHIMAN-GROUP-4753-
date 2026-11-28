@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indexing & Query Optimization — Interactive Module</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 1.5rem;
+    }
+    .container { max-width: 1040px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 0.6rem;
+    }
+    h1 { font-size: 1.75rem; margin-bottom: 0.4rem; }
+    .subtitle { color: var(--muted); font-size: 0.98rem; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1.1rem;
+    }
+    .meta-card {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.7rem 0.9rem;
+      font-size: 0.88rem;
+    }
+    .meta-card strong { display: block; color: var(--accent); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    nav.tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.6rem 1rem;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--accent); }
+    .tab-btn.active { background: var(--accent); color: #082f49; border-color: var(--accent); }
+
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .panel.active { display: block; }
+    h2 { font-size: 1.25rem; margin-bottom: 0.75rem; color: var(--accent); }
+    h3 { font-size: 1.05rem; margin: 1rem 0 0.45rem; }
+    p { margin-bottom: 0.75rem; color: #e2e8f0; }
+    ul { margin-left: 1.25rem; margin-bottom: 0.85rem; }
+    li { margin-bottom: 0.35rem; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      background: var(--surface-2);
+      padding: 1rem;
+      border-radius: 10px;
+      margin: 1rem 0;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem; font-weight: 600; }
+    select, input[type="range"] { width: 100%; }
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.5rem;
+      border-radius: 7px;
+      font-size: 0.9rem;
+    }
+    .btn {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      padding: 0.65rem 1.1rem;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn:hover { opacity: 0.92; }
+
+    pre {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: #bae6fd;
+      margin: 0.75rem 0 1rem;
+    }
+    .sim-output {
+      background: #020617;
+      border-left: 4px solid var(--accent-2);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      margin-top: 0.75rem;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.85rem;
+    }
+    .metric {
+      background: var(--surface-2);
+      border-radius: 9px;
+      padding: 0.75rem;
+      text-align: center;
+    }
+    .metric .val { font-size: 1.25rem; font-weight: 800; color: var(--accent-2); font-family: var(--mono); }
+    .metric .lbl { font-size: 0.78rem; color: var(--muted); }
+
+    .quiz-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.75rem 1rem;
+      border-radius: 9px;
+      margin-bottom: 0.55rem;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    .quiz-option:hover { border-color: var(--accent); }
+    .quiz-option.correct { border-color: var(--accent-2); background: rgba(34, 197, 94, 0.14); }
+    .quiz-option.wrong { border-color: var(--danger); background: rgba(239, 68, 68, 0.14); }
+    .feedback {
+      padding: 0.9rem 1rem;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-top: 0.75rem;
+      font-size: 0.92rem;
+    }
+    .progress-bar {
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 0.6rem;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent-2);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">Topic 05 · Indexing &amp; Query Optimization</span>
+      <h1>Why Selective Queries Speed Up with Composite Indexes</h1>
+      <p class="subtitle">Interactive learning module built from the <em>Indexing and Query Optimization</em> slide deck and structured around an outcome-driven module design.</p>
+      <div class="meta-grid">
+        <div class="meta-card"><strong>Audience &amp; Pace</strong>Master's / Advanced CS · Self-paced (~45 min)</div>
+        <div class="meta-card"><strong>Running Case</strong><code>orders</code> table · customer &amp; date filter</div>
+        <div class="meta-card"><strong>Browser Lab Tools</strong>DB Fiddle (PostgreSQL / DuckDB) or Sqlime</div>
+        <div class="meta-card"><strong>Module Progress</strong><span id="progressText">0 / 3 stages completed</span>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" onclick="openTab('learn', this)">1. Situation, Outcome &amp; Concepts</button>
+      <button class="tab-btn" onclick="openTab('sim', this)">2. Interactive Plan Simulator</button>
+      <button class="tab-btn" onclick="openTab('check', this)">3. Knowledge Check &amp; Trade-Offs</button>
+    </nav>
+
+    <!-- TAB 1: LEARN -->
+    <section id="learn" class="panel active">
+      <h2>Practical Situation &amp; Module Outcome</h2>
+      <p><strong>Situation:</strong> An analytics dashboard queries recent orders for a specific customer (<code>WHERE customer_id = 10 AND created_at &gt;= '2026-10-01'</code>). As the <code>orders</code> table grows from thousands to millions of rows, scanning every row and buffer page slows response times.</p>
+      <p><strong>Measurable Outcome:</strong> After completing this module, you will be able to <strong>inspect a query execution plan, add a composite B-tree index on selective columns, and justify when the index helps reads versus adds write/storage overhead</strong>.</p>
+
+      <h3>Architecture Path &amp; Key Trade-Offs</h3>
+      <ul>
+        <li><strong>Architecture path:</strong> Client SQL query &rarr; Logical plan &amp; filter pushdown &rarr; Physical layout &amp; index selection &rarr; Result set.</li>
+        <li><strong>Index structures &amp; cost model:</strong> B/B+ trees handle range and equality predicates well; hash/spatial indexes fit specific lookups. Planners estimate cost using row selectivity, statistics, memory, and data distribution.</li>
+        <li><strong>Workload trade-offs:</strong> Indexes accelerate selective reads, while every <code>INSERT</code>, <code>UPDATE</code>, or <code>DELETE</code> must also maintain index entries and use extra disk/buffer space.</li>
+      </ul>
+
+      <h3>Reference SQL from Slide 07/08</h3>
+      <pre>CREATE TABLE orders (
+  id int PRIMARY KEY,
+  customer_id int,
+  created_at date,
+  total numeric
+);
+
+INSERT INTO orders VALUES
+  (1, 10, '2026-10-01', 42),
+  (2, 10, '2026-10-12', 85),
+  (3, 11, '2026-09-02', 19);
+
+CREATE INDEX orders_customer_date ON orders(customer_id, created_at);
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT * FROM orders
+WHERE customer_id = 10 AND created_at &gt;= '2026-10-01';</pre>
+      <button class="btn" onclick="markStage('learn')">Mark Stage 1 Complete &amp; Go to Simulator &rarr;</button>
+    </section>
+
+    <!-- TAB 2: SIMULATOR -->
+    <section id="sim" class="panel">
+      <h2>Interactive Query Plan &amp; Index Trade-Off Simulator</h2>
+      <p>Adjust table size, query selectivity, and whether the composite index <code>orders_customer_date(customer_id, created_at)</code> exists. Compare the resulting execution plan and read/write trade-offs.</p>
+
+      <div class="controls">
+        <div>
+          <label for="rowCount">Table Size (<code>orders</code> rows): <span id="rowCountVal">100,000</span></label>
+          <input id="rowCount" type="range" min="1000" max="500000" step="1000" value="100000" oninput="updateSim()" />
+        </div>
+        <div>
+          <label for="selectivity">Matching Rows (% of table): <span id="selectivityVal">0.5%</span></label>
+          <input id="selectivity" type="range" min="0.1" max="40" step="0.1" value="0.5" oninput="updateSim()" />
+        </div>
+        <div>
+          <label for="indexMode">Composite Index State</label>
+          <select id="indexMode" onchange="updateSim()">
+            <option value="none">No Index (Sequential Scan)</option>
+            <option value="composite" selected>B-Tree Index: (customer_id, created_at)</option>
+            <option value="reversed">B-Tree Index: (created_at, customer_id)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><div class="val" id="mRows">-</div><div class="lbl">Estimated Matching Rows</div></div>
+        <div class="metric"><div class="val" id="mBuffers">-</div><div class="lbl">Buffer Pages Touched</div></div>
+        <div class="metric"><div class="val" id="mCost">-</div><div class="lbl">Est. Read Cost Units</div></div>
+        <div class="metric"><div class="val" id="mWritePenalty">-</div><div class="lbl">Write Overhead Factor</div></div>
+      </div>
+
+      <div class="sim-output" id="planOutput"></div>
+      <div style="margin-top: 1rem;">
+        <button class="btn" onclick="markStage('sim')">Mark Stage 2 Complete &rarr;</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: KNOWLEDGE CHECK -->
+    <section id="check" class="panel">
+      <h2>Knowledge Check &amp; Trade-Off Justification</h2>
+      <p>Test your understanding before running the hands-on lab in DB Fiddle (PostgreSQL / DuckDB) or Sqlime.</p>
+
+      <h3>Question 1: Why does adding <code>orders_customer_date(customer_id, created_at)</code> help selective queries?</h3>
+      <button class="quiz-option" onclick="answerQ(1, this, false)">A. It automatically encrypts rows and removes the need for table statistics.</button>
+      <button class="quiz-option" onclick="answerQ(1, this, true)">B. It lets the planner narrow directly to matching <code>customer_id</code> and <code>created_at</code> ranges instead of scanning every page.</button>
+      <button class="quiz-option" onclick="answerQ(1, this, false)">C. It makes <code>INSERT</code> and <code>UPDATE</code> statements completely free of maintenance work.</button>
+      <div id="fb1" class="feedback" style="display:none;"></div>
+
+      <h3>Question 2: When might a sequential scan still beat an index scan?</h3>
+      <button class="quiz-option" onclick="answerQ(2, this, true)">A. When the query returns a large fraction of the table so random index + heap lookups cost more than a sequential scan.</button>
+      <button class="quiz-option" onclick="answerQ(2, this, false)">B. Whenever the table has a <code>PRIMARY KEY</code> column.</button>
+      <button class="quiz-option" onclick="answerQ(2, this, false)">C. Only when using <code>SELECT *</code> on three rows.</button>
+      <div id="fb2" class="feedback" style="display:none;"></div>
+
+      <h3>Summary &amp; Next Steps</h3>
+      <p><strong>Key takeaway:</strong> Good indexing aligns physical access paths with selective predicates while accounting for write costs, buffer usage, and data distribution. Next, run the query in a browser SQL environment, record your <code>EXPLAIN (ANALYZE, BUFFERS)</code> output, and write a short trade-off justification.</p>
+      <button class="btn" onclick="markStage('check')">Complete Module Check</button>
+    </section>
+  </div>
+
+  <script>
+    const completed = new Set();
+
+    function openTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function markStage(stage) {
+      completed.add(stage);
+      const count = completed.size;
+      document.getElementById('progressText').textContent = `${count} / 3 stages completed`;
+      document.getElementById('progressFill').style.width = `${(count / 3) * 100}%`;
+      if (stage === 'learn') {
+        const simBtn = document.querySelectorAll('.tab-btn')[1];
+        openTab('sim', simBtn);
+      } else if (stage === 'sim') {
+        const checkBtn = document.querySelectorAll('.tab-btn')[2];
+        openTab('check', checkBtn);
+      }
+    }
+
+    function updateSim() {
+      const rows = Number(document.getElementById('rowCount').value);
+      const selPct = Number(document.getElementById('selectivity').value);
+      const mode = document.getElementById('indexMode').value;
+
+      document.getElementById('rowCountVal').textContent = rows.toLocaleString();
+      document.getElementById('selectivityVal').textContent = `${selPct.toFixed(1)}%`;
+
+      const matching = Math.max(1, Math.round(rows * (selPct / 100)));
+      const heapPages = Math.max(1, Math.ceil(rows / 80));
+
+      let planType, buffers, cost, writeFactor, note;
+      if (mode === 'none') {
+        planType = 'Seq Scan on orders';
+        buffers = heapPages;
+        cost = (rows * 0.01 + heapPages).toFixed(1);
+        writeFactor = '1.0x (baseline)';
+        note = 'Full table scan: reads all heap pages and filters rows in memory/CPU.';
+      } else if (mode === 'composite') {
+        const indexPages = Math.max(2, Math.ceil((rows * 0.004) / 80) + Math.ceil((matching / rows) * 15));
+        const fetchPages = Math.min(heapPages, Math.max(1, Math.round(matching * 0.65)));
+        const useIndex = selPct <= 18;
+        if (useIndex) {
+          planType = 'Index Scan using orders_customer_date';
+          buffers = indexPages + fetchPages;
+          cost = (Math.log2(rows + 2) * 1.4 + matching * 0.18).toFixed(1);
+          writeFactor = '1.25x (index update)';
+          note = 'Leading equality on customer_id + range scan on created_at narrows candidate rows sharply.';
+        } else {
+          planType = 'Seq Scan on orders (index bypassed due to low selectivity)';
+          buffers = heapPages;
+          cost = (rows * 0.01 + heapPages).toFixed(1);
+          writeFactor = '1.25x (index update)';
+          note = 'High selectivity (>18%) makes sequential scan cheaper than many random heap fetches.';
+        }
+      } else {
+        const indexPages = Math.max(3, Math.ceil((rows * 0.005) / 80) + Math.ceil((matching / rows) * 25));
+        const fetchPages = Math.min(heapPages, Math.max(1, Math.round(matching * 0.85)));
+        planType = 'Index Scan using orders_date_customer (range first)';
+        buffers = indexPages + fetchPages;
+        cost = (Math.log2(rows + 2) * 1.6 + matching * 0.28).toFixed(1);
+        writeFactor = '1.25x (index update)';
+        note = 'Leading range on created_at scans a wider slice before filtering customer_id.';
+      }
+
+      document.getElementById('mRows').textContent = matching.toLocaleString();
+      document.getElementById('mBuffers').textContent = buffers.toLocaleString();
+      document.getElementById('mCost').textContent = cost;
+      document.getElementById('mWritePenalty').textContent = writeFactor;
+
+      document.getElementById('planOutput').innerHTML =
+        `<div><strong>Plan:</strong> ${planType}</div>` +
+        `<div><strong>Filter:</strong> (customer_id = 10) AND (created_at &gt;= '2026-10-01')</div>` +
+        `<div><strong>Trade-off note:</strong> ${note}</div>`;
+    }
+
+    function answerQ(qNum, btn, isCorrect) {
+      const parent = btn.parentElement;
+      const buttons = parent.querySelectorAll('.quiz-option');
+      buttons.forEach(b => {
+        b.disabled = true;
+        b.classList.remove('correct', 'wrong');
+      });
+      btn.classList.add(isCorrect ? 'correct' : 'wrong');
+
+      const fb = document.getElementById(`fb${qNum}`);
+      fb.style.display = 'block';
+      if (qNum === 1) {
+        fb.innerHTML = isCorrect
+          ? '<strong>Correct!</strong> A composite B-tree index on <code>(customer_id, created_at)</code> orders keys by customer and date, reducing scanned pages while keeping write maintenance in mind.'
+          : '<strong>Not quite.</strong> Indexes do not encrypt data or eliminate write overhead; they speed up selective lookups by organizing key ranges.';
+      } else {
+        fb.innerHTML = isCorrect
+          ? '<strong>Correct!</strong> When a large share of rows matches, random I/O through an index can exceed the cost of reading contiguous table blocks sequentially.'
+          : '<strong>Not quite.</strong> Cost-based optimizers compare sequential scan cost against index lookup + heap fetch cost based on selectivity and statistics.';
+      }
+    }
+
+    updateSim();
+  </script>
+</body>
+</html>
